@@ -1,1 +1,57 @@
+name: Hazir Paketten APK Uret
 
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Kodlari Cek
+        uses: actions/checkout@v4
+
+      - name: Node.js Kur
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Java 21 Kur
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Hazir Web Paketini Klasore Al
+        run: |
+          mkdir -p www
+          cp -r assets sounds index.html manifest.json sw.js icon.jpg favicon.ico www/ 2>/dev/null || true
+          cp -r *.js *.css *.png *.jpg *.mp3 *.wav www/ 2>/dev/null || true
+
+      - name: Android Projesine Cevir ve Performans Ayarla
+        run: |
+          npm init -y
+          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/assets
+          npx cap init "Cube Puzzle" "com.cubepuzzle.game" --web-dir=www
+          npx cap add android
+          sed -i 's/<application/<application android:hardwareAccelerated="true"/g' android/app/src/main/AndroidManifest.xml
+          mkdir -p assets
+          cp icon.jpg assets/icon.png 2>/dev/null || true
+          npx capacitor-assets generate --android || true
+          npx cap sync android
+
+      - name: Imzali Release APK Olustur
+        run: |
+          keytool -genkey -v -keystore release.keystore -alias cubekey -keyalg RSA -keysize 2048 -validity 10000 -storepass 123456 -keypass 123456 -dname "CN=CubePuzzle, OU=Dev, O=Game, L=Istanbul, S=Istanbul, C=TR"
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleRelease
+          $ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | tail -n 1)/zipalign -v -p 4 app/build/outputs/apk/release/app-release-unsigned.apk app-aligned.apk
+          $ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | tail -n 1)/apksigner sign --ks ../release.keystore --ks-pass pass:123456 --key-pass pass:123456 --out app-release-signed.apk app-aligned.apk
+
+      - name: Imzali APK Dosyasini Indirmeye Hazirla
+        uses: actions/upload-artifact@v4
+        with:
+          name: samsung-store-apk
+          path: android/app-release-signed.apk
