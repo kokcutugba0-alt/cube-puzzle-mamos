@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    
+    <!-- PWA ve Mobil Entegrasyonu -->
+    <link rel="manifest" href="./manifest.json" />
+    <meta name="theme-color" content="#0f172a" />
+    
+    <!-- iOS / Android Standalone & Fullscreen Portrait Desteği -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Cube Puzzle" />
+    <meta name="screen-orientation" content="portrait" />
+    <meta name="x5-orientation" content="portrait" />
+    <meta name="full-screen" content="yes" />
+    <meta name="x5-fullscreen" content="true" />
+    <link rel="apple-touch-icon" href="./icon.jpg" />
+    <link rel="icon" type="image/jpeg" href="./icon.jpg" />
+
+    <!-- Google Fonts: Inter, Nunito, Space Grotesk, JetBrains Mono, Fredoka for razor-sharp typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700;800&family=Nunito:wght@700;800;900&family=Space+Grotesk:wght@500;600;700;800&display=swap" rel="stylesheet" />
+    
+    <title>Remix Cube Puzzle Premium</title>
+    <meta name="description" content="Premium mobil uyumlu Block Blast bulmaca oyunu. Akıcı 60 FPS animasyonlar, gelişmiş kombo sistemi ve ses efektleri." />
+    <meta property="og:title" content="Remix Cube Puzzle Premium" />
+    <meta property="og:description" content="Premium mobil uyumlu Block Blast bulmaca oyunu. Akıcı 60 FPS animasyonlar, gelişmiş kombo sistemi ve ses efektleri." />
+    <style>
+      html, body, #root {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        height: 100dvh;
+        overflow: hidden;
+        overscroll-behavior: none;
+        background-color: #06133a;
+      }
+    </style>
+    <script type="module" crossorigin src="./assets/index-CfPINoB-.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-DRlX90ZZ.css">
+  </head>
+  <body>
+    <div id="root"></div>
+
+    <!-- Seamless Self-Healing Backup & Service Worker Recovery -->
+    <script>
+      (function () {
+        var backupActivated = false;
+        var backupLoadedOk = false;
+
+        function activateBackupGame() {
+          if (backupActivated) return;
+          if (window.location.pathname.indexOf('backup-app.html') !== -1) return;
+          backupActivated = true;
+          window.__CUBE_PUZZLE_BACKUP_ACTIVE__ = true;
+
+          var root = document.getElementById('root');
+          if (root) {
+            root.innerHTML = '';
+            root.style.backgroundColor = '#06133a';
+          }
+
+          try {
+            if (!document.getElementById('cube-backup-css')) {
+              var link = document.createElement('link');
+              link.id = 'cube-backup-css';
+              link.rel = 'stylesheet';
+              link.href = './assets/backup/app.css?v=4';
+              document.head.appendChild(link);
+            }
+            if (!document.getElementById('cube-backup-js')) {
+              var script = document.createElement('script');
+              script.id = 'cube-backup-js';
+              script.type = 'module';
+              script.src = './assets/backup/app.js?v=4';
+              script.onload = function () {
+                backupLoadedOk = true;
+              };
+              script.onerror = function () {
+                window.location.replace('./backup-app.html?v=4');
+              };
+              document.head.appendChild(script);
+            }
+          } catch (e) {
+            window.location.replace('./backup-app.html?v=4');
+          }
+
+          // Final silent safety net if inline backup injection stalls
+          window.setTimeout(function () {
+            if (!hasMountedGame() && !backupLoadedOk) {
+              window.location.replace('./backup-app.html?v=4');
+            }
+          }, 4000);
+        }
+
+        function hasMountedGame() {
+          var r = document.getElementById('root');
+          var br = document.getElementById('cube-backup-root');
+          return (
+            (r && r.childElementCount > 0 && r.style.display !== 'none') ||
+            (br && br.childElementCount > 0)
+          );
+        }
+
+        window.__activateCubePuzzleBackup = activateBackupGame;
+
+        // Register recovery service worker & gently warm the backup snapshot after boot
+        function requestWarmBackup() {
+          try {
+            if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+              navigator.serviceWorker.controller.postMessage({ type: 'WARM_BACKUP' });
+            }
+          } catch (e) {}
+        }
+
+        if ('serviceWorker' in navigator) {
+          navigator.serviceWorker
+            .register('./sw.js', { scope: './' })
+            .then(function (reg) {
+              window.setTimeout(requestWarmBackup, 1600);
+              if (reg && reg.installing) {
+                reg.installing.addEventListener('statechange', function () {
+                  if (this.state === 'activated') {
+                    window.setTimeout(requestWarmBackup, 800);
+                  }
+                });
+              }
+            })
+            .catch(function () {});
+        }
+
+        // If any Vite dynamic chunk fails to preload, switch silently to the backup game
+        window.addEventListener('vite:preloadError', function (event) {
+          event.preventDefault();
+          activateBackupGame();
+        });
+
+        // Capture failed script/module loads (e.g. HTTP 429 Rate exceeded on /src/*)
+        window.addEventListener(
+          'error',
+          function (ev) {
+            var empty = !hasMountedGame();
+            var target = ev && ev.target;
+            if (target && (target.tagName === 'SCRIPT' || target.tagName === 'LINK')) {
+              var src = target.src || target.href || '';
+              if (src && src.indexOf('/assets/backup/') !== -1) return;
+              if (
+                src &&
+                (src.indexOf('fonts.googleapis.com') !== -1 ||
+                  src.indexOf('fonts.gstatic.com') !== -1)
+              ) {
+                return;
+              }
+              if (
+                empty &&
+                (src.indexOf('/src/') !== -1 ||
+                  src.indexOf('/node_modules/') !== -1 ||
+                  src.indexOf('/assets/index-') !== -1)
+              ) {
+                activateBackupGame();
+                return;
+              }
+            }
+            if (empty && ev && ev.message) {
+              activateBackupGame();
+            }
+          },
+          true
+        );
+
+        window.addEventListener('unhandledrejection', function () {
+          if (!hasMountedGame()) {
+            activateBackupGame();
+          }
+        });
+
+        // If boot stalls and game is still empty (blank screen prevention), mount backup seamlessly
+        window.setTimeout(function () {
+          if (!hasMountedGame()) {
+            activateBackupGame();
+          }
+        }, 4200);
+
+        try {
+          if (screen.orientation && typeof screen.orientation.lock === 'function') {
+            screen.orientation.lock('portrait-primary').catch(function () {
+              screen.orientation.lock('portrait').catch(function () {});
+            });
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </body>
+</html>
+

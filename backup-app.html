@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <link rel="manifest" href="./manifest.json" />
+    <meta name="theme-color" content="#06133a" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Cube Puzzle" />
+    <meta name="screen-orientation" content="portrait" />
+    <meta name="x5-orientation" content="portrait" />
+    <meta name="full-screen" content="yes" />
+    <meta name="x5-fullscreen" content="true" />
+    <link rel="apple-touch-icon" href="./icon.jpg" />
+    <link rel="icon" type="image/jpeg" href="./icon.jpg" />
+    <title>Remix Cube Puzzle Premium</title>
+    <meta name="description" content="Premium mobil uyumlu Block Blast bulmaca oyunu. Akıcı 60 FPS animasyonlar, gelişmiş kombo sistemi ve ses efektleri." />
+    <meta property="og:title" content="Remix Cube Puzzle Premium" />
+    <meta property="og:description" content="Premium mobil uyumlu Block Blast bulmaca oyunu. Akıcı 60 FPS animasyonlar, gelişmiş kombo sistemi ve ses efektleri." />
+    <style>
+      html, body, #root {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        height: 100dvh;
+        overflow: hidden;
+        overscroll-behavior: none;
+        background-color: #06133a;
+      }
+    </style>
+    <link rel="stylesheet" href="./assets/backup/app.css?v=4" />
+    <script type="module" src="./assets/backup/app.js?v=4"></script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script>
+      (function () {
+        window.__CUBE_PUZZLE_BACKUP_ACTIVE__ = true;
+        if ('serviceWorker' in navigator) {
+          navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {});
+        }
+        try {
+          if (screen.orientation && typeof screen.orientation.lock === 'function') {
+            screen.orientation.lock('portrait-primary').catch(function () {
+              screen.orientation.lock('portrait').catch(function () {});
+            });
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </body>
+</html>
